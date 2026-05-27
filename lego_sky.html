@@ -1,0 +1,2010 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>LEGO Sky Adventure - Trò Chơi Tránh Vật Cản Siêu Cấp</title>
+    <!-- Tailwind CSS cho giao diện hiện đại -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts phong cách Game -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Lexend:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Lexend', sans-serif;
+            user-select: none;
+            touch-action: none;
+        }
+        .font-game {
+            font-family: 'Fredoka One', cursive;
+        }
+        /* Hiệu ứng bóng đổ kiểu LEGO */
+        .lego-shadow {
+            box-shadow: 4px 4px 0px #000;
+        }
+        .lego-shadow-lg {
+            box-shadow: 8px 8px 0px #000;
+        }
+        .lego-border {
+            border: 4px solid #000;
+        }
+        /* Nút bấm LEGO */
+        .lego-btn {
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+        .lego-btn:active {
+            transform: translate(2px, 2px);
+            box-shadow: 2px 2px 0px #000;
+        }
+    </style>
+</head>
+<body class="bg-slate-900 flex justify-center items-center min-h-screen p-2 md:p-4 overflow-hidden">
+
+    <!-- Khung chứa Game chính -->
+    <div class="relative w-full max-w-4xl aspect-[16/10] bg-sky-300 lego-border lego-shadow-lg rounded-3xl overflow-hidden flex flex-col">
+        
+        <!-- Canvas vẽ game -->
+        <canvas id="gameCanvas" class="absolute inset-0 w-full h-full z-0"></canvas>
+
+        <!-- Lớp phủ HUD (Heads-Up Display) hiển thị thông số khi đang chơi -->
+        <div id="hud" class="absolute top-0 left-0 w-full p-4 flex justify-between items-start z-10 pointer-events-none hidden">
+            <!-- Điểm số & Tiền LEGO -->
+            <div class="flex flex-wrap gap-2 md:gap-4 max-w-[80%]">
+                <div class="bg-yellow-400 lego-border lego-shadow px-3 py-1.5 rounded-xl flex items-center gap-2 pointer-events-auto">
+                    <span class="font-game text-black text-xs md:text-lg" id="hudScore">ĐIỂM: 0</span>
+                </div>
+                <div class="bg-amber-500 lego-border lego-shadow px-3 py-1.5 rounded-xl flex items-center gap-2 pointer-events-auto">
+                    <!-- Biểu tượng viên gạch LEGO vàng -->
+                    <svg class="w-4 h-4 md:w-5 md:h-5 animate-bounce" viewBox="0 0 24 24" fill="none">
+                        <rect x="4" y="6" width="16" height="12" rx="2" fill="#FBBF24" stroke="black" stroke-width="2"/>
+                        <circle cx="8" cy="12" r="2" fill="#F59E0B" stroke="black" stroke-width="1.5"/>
+                        <circle cx="16" cy="12" r="2" fill="#F59E0B" stroke="black" stroke-width="1.5"/>
+                    </svg>
+                    <span class="font-game text-white text-xs md:text-lg" id="hudCoins">0</span>
+                </div>
+                <div id="hudRank" class="bg-indigo-600 text-white lego-border lego-shadow px-3 py-1.5 rounded-xl font-game text-xs md:text-sm flex items-center justify-center pointer-events-auto">
+                    HẠNG: F
+                </div>
+                <div id="hudDifficultyBadge" class="bg-red-500 text-white lego-border lego-shadow px-3 py-1.5 rounded-xl font-game text-xs md:text-sm flex items-center justify-center pointer-events-auto">
+                    CHẾ ĐỘ: KHÓ
+                </div>
+            </div>
+
+            <!-- Nút Tạm dừng và Âm thanh -->
+            <div class="flex gap-2 pointer-events-auto">
+                <button id="btnSoundToggle" class="bg-white hover:bg-slate-100 lego-border lego-shadow p-2 rounded-xl text-black font-game text-xs md:text-sm lego-btn">
+                    🔊 BẬT
+                </button>
+                <button id="btnPause" class="bg-white hover:bg-slate-100 lego-border lego-shadow p-2 rounded-xl text-black font-game text-xs md:text-sm lego-btn">
+                    TẠM DỪNG
+                </button>
+            </div>
+        </div>
+
+        <!-- MÀN HÌNH CHÍNH (MAIN MENU) -->
+        <div id="mainMenu" class="absolute inset-0 bg-sky-400 flex flex-col justify-center items-center p-6 z-20">
+            <!-- Background mây trôi nhẹ -->
+            <div class="absolute inset-0 opacity-10 bg-[radial-gradient(#fff_20%,transparent_20%)] bg-[size:20px_20px]"></div>
+            
+            <div class="text-center z-10 max-w-xl w-full">
+                <!-- Tiêu đề thiết kế phong cách khối chữ LEGO -->
+                <h1 class="font-game text-4xl md:text-5xl text-red-500 stroke-black drop-shadow-[4px_4px_0px_rgba(0,0,0,1)] uppercase tracking-wider mb-1">
+                    LEGO SKY
+                </h1>
+                <h2 class="font-game text-2xl md:text-3xl text-yellow-300 stroke-black drop-shadow-[3px_3px_0px_rgba(0,0,0,1)] uppercase tracking-widest mb-4">
+                    ADVENTURE
+                </h2>
+
+                <!-- Layout 2 cột: Cột trái chứa máy bay / Cột phải chứa thông tin Phi công -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6 items-center">
+                    <!-- Cột Minh họa Máy bay bay lượn -->
+                    <div class="w-full h-24 md:h-32 flex justify-center items-center animate-bounce">
+                        <svg viewBox="0 0 120 80" class="w-40 h-auto">
+                            <!-- Đuôi máy bay -->
+                            <path d="M10 30 L30 30 L20 10 Z" fill="#EF4444" stroke="black" stroke-width="3" stroke-linejoin="round"/>
+                            <!-- Thân máy bay LEGO -->
+                            <rect x="25" y="25" width="70" height="25" rx="5" fill="#EF4444" stroke="black" stroke-width="3"/>
+                            <rect x="40" y="20" width="35" height="10" rx="3" fill="#FBBF24" stroke="black" stroke-width="3"/>
+                            <!-- Đầu máy bay -->
+                            <path d="M95 25 L110 35 L95 50 Z" fill="#FBBF24" stroke="black" stroke-width="3" stroke-linejoin="round"/>
+                            <!-- Kính buồng lái -->
+                            <path d="M75 25 L88 25 L80 15 Z" fill="#38BDF8" stroke="black" stroke-width="2"/>
+                            <!-- Cánh dưới và cánh trên -->
+                            <rect x="45" y="45" width="40" height="8" rx="2" fill="#3B82F6" stroke="black" stroke-width="2"/>
+                            <rect x="45" y="12" width="40" height="8" rx="2" fill="#3B82F6" stroke="black" stroke-width="2"/>
+                            <!-- Trục nối cánh -->
+                            <line x1="65" y1="20" x2="65" y2="45" stroke="black" stroke-width="3"/>
+                            <!-- Bánh xe LEGO -->
+                            <circle cx="50" cy="56" r="7" fill="#1E293B" stroke="black" stroke-width="2"/>
+                            <circle cx="50" cy="56" r="3" fill="#FBBF24"/>
+                            <circle cx="80" cy="56" r="7" fill="#1E293B" stroke="black" stroke-width="2"/>
+                            <circle cx="80" cy="56" r="3" fill="#FBBF24"/>
+                            <!-- Cánh quạt -->
+                            <rect x="110" y="15" width="4" height="40" rx="1" fill="#FFFFFF" stroke="black" stroke-width="2" class="origin-center animate-[spin_1s_linear_infinite]"/>
+                        </svg>
+                    </div>
+
+                    <!-- Bảng Hồ Sơ Phi Công LEGO -->
+                    <div class="bg-indigo-900 text-white lego-border lego-shadow p-3.5 rounded-2xl text-left flex flex-col justify-between">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="font-game text-xs md:text-sm text-indigo-300">HỒ SƠ PHI CÔNG</span>
+                            <span id="menuRankBadge" class="bg-yellow-400 text-black px-2.5 py-0.5 rounded-full font-game text-xs lego-border">HẠNG A</span>
+                        </div>
+                        <p class="text-[11px] text-indigo-200 uppercase font-bold" id="menuXPText">Kinh nghiệm: 0/0 EXP</p>
+                        <!-- Thanh tiến trình EXP phi công -->
+                        <div class="w-full bg-indigo-950 rounded-full h-3 mt-1.5 lego-border relative overflow-hidden">
+                            <div id="menuXPProgress" class="bg-gradient-to-r from-yellow-400 to-amber-400 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bảng Kỷ lục & Quỹ gạch -->
+                <div class="bg-amber-100 lego-border lego-shadow p-3 rounded-2xl mb-6 flex justify-around items-center">
+                    <div>
+                        <p class="text-[10px] text-slate-500 font-bold uppercase">Kỷ lục của bạn</p>
+                        <p class="font-game text-base md:text-xl text-amber-600" id="bestScore">0 ĐIỂM</p>
+                    </div>
+                    <div class="w-px h-8 bg-slate-300"></div>
+                    <div>
+                        <p class="text-[10px] text-slate-500 font-bold uppercase">Gạch LEGO tích lũy</p>
+                        <p class="font-game text-base md:text-xl text-yellow-600" id="totalCoins">0 VIÊN</p>
+                    </div>
+                </div>
+
+                <!-- Lựa chọn Chế độ chơi (Mức độ khó) -->
+                <div class="flex flex-col sm:flex-row gap-4 w-full">
+                    <!-- Nút chế độ DỄ -->
+                    <button id="btnPlayEasy" class="flex-1 bg-green-400 hover:bg-green-300 text-black font-game text-lg py-3.5 px-4 rounded-2xl lego-border lego-shadow lego-btn uppercase tracking-wider flex flex-col items-center justify-center">
+                        <span>MỨC DỄ ☁️</span>
+                        <span class="text-[10px] font-bold text-slate-700 normal-case mt-1">Tránh vật cản thư giãn hơn</span>
+                    </button>
+                    <!-- Nút chế độ KHÓ -->
+                    <button id="btnPlayHard" class="flex-1 bg-red-500 hover:bg-red-400 text-white font-game text-lg py-3.5 px-4 rounded-2xl lego-border lego-shadow lego-btn uppercase tracking-wider flex flex-col items-center justify-center">
+                        <span>MỨC KHÓ ⚔️</span>
+                        <span class="text-[10px] font-bold text-red-100 normal-case mt-1">Tránh máy bay địch & Tích lũy Hạng!</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- MÀN HÌNH TẠM DỪNG (PAUSE MENU) -->
+        <div id="pauseMenu" class="absolute inset-0 bg-black/60 flex flex-col justify-center items-center p-6 z-20 hidden">
+            <div class="bg-white lego-border lego-shadow-lg p-8 rounded-3xl text-center max-w-sm w-full">
+                <h3 class="font-game text-3xl text-slate-800 mb-6">ĐANG TẠM DỪNG</h3>
+                <div class="flex flex-col gap-4">
+                    <button id="btnResume" class="w-full bg-green-400 hover:bg-green-300 text-black font-game text-lg py-3 rounded-xl lego-border lego-shadow lego-btn">
+                        TIẾP TỤC BAY
+                    </button>
+                    <button id="btnQuit" class="w-full bg-red-400 hover:bg-red-300 text-black font-game text-lg py-3 rounded-xl lego-border lego-shadow lego-btn">
+                        VỀ TRANG CHỦ
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- MÀN HÌNH KẾT THÚC (GAME OVER MENU) -->
+        <div id="gameOverMenu" class="absolute inset-0 bg-black/70 flex flex-col justify-center items-center p-6 z-20 hidden">
+            <div class="bg-white lego-border lego-shadow-lg p-6 md:p-8 rounded-3xl text-center max-w-md w-full relative">
+                <!-- Icon máy bay rơi vui nhộn -->
+                <div class="absolute -top-12 left-1/2 -translate-x-1/2 bg-red-500 p-3 rounded-full lego-border lego-shadow">
+                    💥
+                </div>
+                
+                <h3 class="font-game text-2xl md:text-3xl text-red-600 mt-4 mb-1">BÙM! VA CHẠM RỒI</h3>
+                <p class="text-slate-500 font-bold mb-4 text-xs md:text-sm">Máy bay LEGO của bạn đã bị rã gạch!</p>
+
+                <!-- Thống kê kết quả -->
+                <div class="grid grid-cols-2 gap-3 mb-4">
+                    <div class="bg-sky-50 p-2.5 rounded-2xl lego-border">
+                        <p class="text-[10px] text-slate-500 font-bold">ĐIỂM ĐẠT ĐƯỢC</p>
+                        <p class="font-game text-xl text-sky-600" id="finalScore">0</p>
+                    </div>
+                    <div class="bg-yellow-50 p-2.5 rounded-2xl lego-border">
+                        <p class="text-[10px] text-slate-500 font-bold">GẠCH THU THẬP</p>
+                        <p class="font-game text-xl text-yellow-600" id="finalCoins">+0</p>
+                    </div>
+                </div>
+
+                <!-- Thẻ EXP và Thăng Hạng Phi Công khi thua trận -->
+                <div class="bg-indigo-50 p-3 rounded-2xl lego-border mb-4 text-left">
+                    <div class="flex justify-between items-center mb-1">
+                        <span class="text-[10px] text-slate-500 font-bold">KINH NGHIỆM PHI CÔNG</span>
+                        <span id="finalXPBadge" class="bg-indigo-600 text-white font-game px-2 py-0.5 rounded-full text-xs">HẠNG A</span>
+                    </div>
+                    <p class="font-game text-base text-indigo-600" id="finalXPEarned">+0 EXP (Trận này)</p>
+                    <!-- Thanh tiến trình EXP cập nhật sau trận đấu -->
+                    <div class="w-full bg-indigo-100 rounded-full h-3 mt-1.5 lego-border relative overflow-hidden">
+                        <div id="finalXPProgress" class="bg-indigo-500 h-full rounded-full transition-all duration-700" style="width: 0%"></div>
+                    </div>
+                    <p class="text-[9px] text-slate-500 mt-1 font-bold" id="finalXPProgressText">Tiến độ: 0/0 EXP</p>
+                </div>
+
+                <div id="newHighScoreBadge" class="hidden bg-amber-400 text-black font-game py-1 px-4 rounded-full lego-border text-[10px] mb-4 inline-block animate-pulse">
+                    🏆 KỶ LỤC MỚI THIẾT LẬP!
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-3">
+                    <button id="btnRestart" class="flex-1 bg-green-400 hover:bg-green-300 text-black font-game py-3 px-4 rounded-xl lego-border lego-shadow lego-btn text-sm uppercase">
+                        CHƠI LẠI
+                    </button>
+                    <button id="btnHome" class="flex-1 bg-slate-300 hover:bg-slate-200 text-black font-game py-3 px-4 rounded-xl lego-border lego-shadow lego-btn text-sm uppercase">
+                        MENU CHÍNH
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bảng điều khiển cảm ứng dành cho Thiết bị di động -->
+        <div id="mobileControls" class="absolute bottom-4 left-0 w-full px-4 flex justify-between items-center z-10 pointer-events-none hidden">
+            <!-- Cụm bên trái: Lùi và Tiến (Trái / Phải) -->
+            <div class="flex gap-2">
+                <button id="btnTouchLeft" class="w-14 h-14 bg-yellow-400 active:bg-yellow-300 rounded-2xl lego-border lego-shadow flex items-center justify-center pointer-events-auto active:scale-95 transition-transform">
+                    <svg class="w-6 h-6 text-black" fill="none" stroke="currentColor" stroke-width="3.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+                    </svg>
+                </button>
+                <button id="btnTouchRight" class="w-14 h-14 bg-yellow-400 active:bg-yellow-300 rounded-2xl lego-border lego-shadow flex items-center justify-center pointer-events-auto active:scale-95 transition-transform">
+                    <svg class="w-6 h-6 text-black" fill="none" stroke="currentColor" stroke-width="3.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Nút BẮN TÊN LỬA ở trung tâm (Trừ 10 điểm) -->
+            <button id="btnTouchShoot" class="w-20 h-16 bg-red-500 active:bg-red-400 rounded-2xl lego-border lego-shadow flex flex-col items-center justify-center pointer-events-auto active:scale-95 transition-transform">
+                <span class="font-game text-white text-xs tracking-wider">BẮN 🔥</span>
+                <span class="text-[9px] text-yellow-200 font-bold">-10 ĐIỂM</span>
+            </button>
+            
+            <!-- Cụm bên phải: Bay Lên và Bay Xuống (Lên / Xuống) -->
+            <div class="flex gap-2">
+                <button id="btnTouchUp" class="w-14 h-14 bg-yellow-400 active:bg-yellow-300 rounded-2xl lego-border lego-shadow flex items-center justify-center pointer-events-auto active:scale-95 transition-transform">
+                    <svg class="w-6 h-6 text-black" fill="none" stroke="currentColor" stroke-width="3.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 15.75l7.5-7.5 7.5 7.5" />
+                    </svg>
+                </button>
+                <button id="btnTouchDown" class="w-14 h-14 bg-yellow-400 active:bg-yellow-300 rounded-2xl lego-border lego-shadow flex items-center justify-center pointer-events-auto active:scale-95 transition-transform">
+                    <svg class="w-6 h-6 text-black" fill="none" stroke="currentColor" stroke-width="3.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- THIẾT LẬP HỆ THỐNG ÂM THANH (WEB AUDIO API) ---
+        class SoundController {
+            constructor() {
+                this.ctx = null;
+                this.enabled = true;
+                this.engineOsc = null;
+                this.engineGain = null;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+            }
+
+            playSelect() {
+                if (!this.enabled || !this.ctx) return;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(150, this.ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(600, this.ctx.currentTime + 0.1);
+                
+                gain.gain.setValueAtTime(0.15, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.1);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.1);
+            }
+
+            playCoin() {
+                if (!this.enabled || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc1 = this.ctx.createOscillator();
+                const gain1 = this.ctx.createGain();
+                osc1.type = 'sine';
+                osc1.frequency.setValueAtTime(987.77, now); 
+                gain1.gain.setValueAtTime(0.1, now);
+                gain1.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+                osc1.connect(gain1);
+                gain1.connect(this.ctx.destination);
+                osc1.start(now);
+                osc1.stop(now + 0.08);
+
+                const osc2 = this.ctx.createOscillator();
+                const gain2 = this.ctx.createGain();
+                osc2.type = 'sine';
+                osc2.frequency.setValueAtTime(1318.51, now + 0.08); 
+                gain2.gain.setValueAtTime(0.1, now + 0.08);
+                gain2.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+                osc2.connect(gain2);
+                gain2.connect(this.ctx.destination);
+                osc2.start(now + 0.08);
+                osc2.stop(now + 0.2);
+            }
+
+            playCrash() {
+                if (!this.enabled || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(120, now);
+                osc.frequency.linearRampToValueAtTime(10, now + 0.4);
+                
+                gain.gain.setValueAtTime(0.3, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.45);
+                
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(300, now);
+
+                osc.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.ctx.destination);
+                
+                osc.start(now);
+                osc.stop(now + 0.5);
+            }
+
+            // Âm thanh bắn tên lửa của phe mình (Piu piu!)
+            playPlayerShoot() {
+                if (!this.enabled || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(600, now);
+                osc.frequency.exponentialRampToValueAtTime(150, now + 0.15); 
+                
+                gain.gain.setValueAtTime(0.12, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+                
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.16);
+            }
+
+            // Âm thanh nổ nhỏ khi phá chướng ngại vật thành công
+            playExplosion() {
+                if (!this.enabled || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(180, now);
+                osc.frequency.linearRampToValueAtTime(40, now + 0.2);
+                
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.22);
+                
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(220, now);
+
+                osc.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.ctx.destination);
+                
+                osc.start(now);
+                osc.stop(now + 0.25);
+            }
+
+            playWarning() {
+                if (!this.enabled || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(800, now);
+                osc.frequency.linearRampToValueAtTime(500, now + 0.15);
+                
+                gain.gain.setValueAtTime(0.1, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+                
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.2);
+            }
+
+            playMissileLaunch() {
+                if (!this.enabled || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(100, now);
+                osc.frequency.exponentialRampToValueAtTime(1200, now + 0.3);
+                
+                gain.gain.setValueAtTime(0.12, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+                
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.35);
+            }
+
+            startEngine() {
+                if (!this.enabled || !this.ctx) return;
+                this.stopEngine();
+
+                this.engineOsc = this.ctx.createOscillator();
+                this.engineGain = this.ctx.createGain();
+                
+                this.engineOsc.type = 'sawtooth';
+                this.engineOsc.frequency.setValueAtTime(65, this.ctx.currentTime); 
+                
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(150, this.ctx.currentTime);
+
+                this.engineGain.gain.setValueAtTime(0.05, this.ctx.currentTime);
+
+                this.engineOsc.connect(filter);
+                filter.connect(this.engineGain);
+                this.engineGain.connect(this.ctx.destination);
+                
+                this.engineOsc.start();
+            }
+
+            updateEnginePitch(targetY, currentY, speedY, speedX) {
+                if (!this.enabled || !this.engineOsc || !this.ctx) return;
+                const pitchShift = Math.abs(speedY) * 3 + Math.abs(speedX) * 2;
+                this.engineOsc.frequency.setValueAtTime(65 + pitchShift, this.ctx.currentTime);
+            }
+
+            stopEngine() {
+                if (this.engineOsc) {
+                    try {
+                        this.engineOsc.stop();
+                    } catch (e) {}
+                    this.engineOsc = null;
+                }
+            }
+        }
+
+        const audio = new SoundController();
+
+        // --- HỆ THỐNG XẾP HẠNG PHI CÔNG (PILOT RANK) ---
+        const RANKS = [
+            { name: 'HẠNG F', minXP: 0, maxXP: 4, color: 'bg-slate-500' },
+            { name: 'HẠNG D', minXP: 5, maxXP: 14, color: 'bg-emerald-600' },
+            { name: 'HẠNG C', minXP: 15, maxXP: 29, color: 'bg-cyan-600' },
+            { name: 'HẠNG B', minXP: 30, maxXP: 49, color: 'bg-blue-600' },
+            { name: 'HẠNG A', minXP: 50, maxXP: 74, color: 'bg-indigo-600' },
+            { name: 'HẠNG A+', minXP: 75, maxXP: 109, color: 'bg-pink-600' },
+            { name: 'HẠNG S', minXP: 110, maxXP: 149, color: 'bg-amber-500 text-black' },
+            { name: 'HẠNG SR', minXP: 150, maxXP: 199, color: 'bg-orange-500' },
+            { name: 'HẠNG SSR', minXP: 200, maxXP: 299, color: 'bg-red-600' },
+            { name: 'HẠNG UR', minXP: 300, maxXP: Infinity, color: 'bg-purple-600 animate-pulse' }
+        ];
+
+        function getPilotRankInfo(xp) {
+            let currentRank = RANKS[0];
+            let nextRank = null;
+            for (let i = 0; i < RANKS.length; i++) {
+                if (xp >= RANKS[i].minXP) {
+                    currentRank = RANKS[i];
+                    nextRank = RANKS[i + 1] || null;
+                } else {
+                    break;
+                }
+            }
+            return { currentRank, nextRank };
+        }
+
+        // Cập nhật giao diện Hồ sơ Phi công trên Menu chính
+        function updateMainMenuRankUI() {
+            const xp = parseInt(localStorage.getItem('lego_sky_pilot_xp')) || 0;
+            const { currentRank, nextRank } = getPilotRankInfo(xp);
+            
+            const badge = document.getElementById('menuRankBadge');
+            badge.innerText = currentRank.name;
+            badge.className = `${currentRank.color} px-2.5 py-0.5 rounded-full font-game text-xs lego-border text-white`;
+            
+            // Xử lý riêng màu text cho hạng S
+            if (currentRank.name === 'HẠNG S') {
+                badge.classList.add('text-black');
+                badge.classList.remove('text-white');
+            }
+
+            const xpText = document.getElementById('menuXPText');
+            const progressFill = document.getElementById('menuXPProgress');
+
+            if (nextRank) {
+                const totalNeeded = nextRank.minXP - currentRank.minXP;
+                const earnedInCurrentBracket = xp - currentRank.minXP;
+                const percentage = Math.min(100, (earnedInCurrentBracket / totalNeeded) * 100);
+                
+                xpText.innerText = `Kinh nghiệm: ${xp} EXP (Tiến cấp: ${xp}/${nextRank.minXP} EXP)`;
+                progressFill.style.width = `${percentage}%`;
+            } else {
+                xpText.innerText = `Kinh nghiệm: ${xp} EXP (Đạt cấp tối đa UR 🏆)`;
+                progressFill.style.width = `100%`;
+            }
+        }
+
+        // --- CẤU HÌNH TRÒ CHƠI ---
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // State quản lý game
+        let state = 'MENU'; // MENU, PLAYING, PAUSED, GAMEOVER
+        let difficulty = 'EASY'; // EASY, HARD
+        let score = 0;
+        let coinsCollected = 0;
+        let sessionXP = 0; // Điểm kinh nghiệm tích lũy trong lượt chơi hiện tại
+        let localHighScore = localStorage.getItem('lego_sky_highscore') || 0;
+        let localTotalCoins = localStorage.getItem('lego_sky_coins') || 0;
+
+        // Đồng bộ hóa Pilot XP ban đầu
+        if (!localStorage.getItem('lego_sky_pilot_xp')) {
+            localStorage.setItem('lego_sky_pilot_xp', '0');
+        }
+
+        // Cập nhật kỷ lục lên giao diện ban đầu
+        document.getElementById('bestScore').innerText = `${localHighScore} ĐIỂM`;
+        document.getElementById('totalCoins').innerText = `${localTotalCoins} VIÊN`;
+        updateMainMenuRankUI();
+
+        // Các thực thể trong game 
+        let player = {
+            x: 100,
+            y: 200,
+            width: 60,
+            height: 39,
+            vx: 0,
+            vy: 0,
+            targetVx: 0,
+            targetVy: 0,
+            accel: 0.6,
+            friction: 0.92,
+            angle: 0,
+            propellerAngle: 0,
+            shootCooldown: 0 
+        };
+
+        let keys = {};
+        let obstacles = [];
+        let coins = [];
+        let clouds = [];
+        let particles = [];
+        let playerMissiles = [];  // TÊN LỬA CỦA NGƯỜI CHƠI
+        let enemyPlanes = [];     // CHỈ CÓ Ở CHẾ ĐỘ KHÓ
+        let enemyMissiles = [];   // CHỈ CÓ Ở CHẾ ĐỘ KHÓ
+        let enemySpawnTimer = 0;  
+        let warningTimer = 0;     
+        let activeWarnings = [];  
+
+        let gameSpeed = 3.5;
+        let spawnTimer = 0;
+        let difficultyTimer = 0;
+
+        // Tạo mây ngẫu nhiên cho tầng nền trôi parallax
+        function initClouds() {
+            clouds = [];
+            for (let i = 0; i < 6; i++) {
+                clouds.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * (canvas.height * 0.6),
+                    width: 70 + Math.random() * 100,
+                    height: 35 + Math.random() * 35,
+                    speed: 0.2 + Math.random() * 0.5,
+                    opacity: 0.3 + Math.random() * 0.4
+                });
+            }
+        }
+
+        // Tự động kéo dãn Canvas vừa khung hình
+        function resizeCanvas() {
+            const container = canvas.parentElement;
+            canvas.width = container.clientWidth;
+            canvas.height = container.clientHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // --- VẼ HÌNH VECTOR TRÊN CANVAS ---
+
+        // Vẽ Đám mây phong cách LEGO dễ thương (các khối bo tròn nối nhau)
+        function drawLegoCloud(ctx, x, y, width, height, opacity) {
+            ctx.save();
+            ctx.globalAlpha = opacity;
+            ctx.fillStyle = '#FFFFFF';
+            ctx.beginPath();
+            
+            const r = height / 2;
+            ctx.arc(x + r, y + r, r, 0, Math.PI * 2);
+            ctx.arc(x + width/2, y + r - r*0.3, r * 1.3, 0, Math.PI * 2);
+            ctx.arc(x + width - r, y + r, r, 0, Math.PI * 2);
+            ctx.rect(x + r, y, width - 2*r, height);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        // Vẽ Máy bay LEGO phe bạn dũng cảm (Đỏ/Xanh dương)
+        function drawLegoAirplane(ctx, p) {
+            ctx.save();
+            ctx.translate(p.x + p.width/2, p.y + p.height/2);
+            
+            p.angle = Math.max(-0.25, Math.min(0.25, p.vy * 0.03));
+            ctx.rotate(p.angle);
+
+            ctx.scale(p.width / 85, p.height / 55);
+
+            const hw = 85 / 2;
+            const hh = 55 / 2;
+
+            // 1. Phần đuôi bánh lái
+            ctx.fillStyle = '#EF4444';
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.moveTo(-hw + 10, -5);
+            ctx.lineTo(-hw, -25);
+            ctx.lineTo(-hw + 15, -25);
+            ctx.lineTo(-hw + 25, -5);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // 2. Thân chính red LEGO
+            ctx.fillStyle = '#EF4444';
+            ctx.beginPath();
+            ctx.roundRect(-hw + 15, -15, hw * 1.5, hh * 1.2, 8);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#B91C1C';
+            ctx.fillRect(-hw + 30, -5, 45, 3);
+
+            // 3. Buồng lái kính xanh biển
+            ctx.fillStyle = '#38BDF8';
+            ctx.beginPath();
+            ctx.moveTo(10, -15);
+            ctx.lineTo(25, -15);
+            ctx.lineTo(15, -28);
+            ctx.lineTo(0, -28);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#FBBF24';
+            ctx.beginPath();
+            ctx.arc(5, -20, 6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            
+            ctx.fillStyle = '#1E293B';
+            ctx.fillRect(4, -22, 5, 3);
+
+            // 4. Mũi màu vàng
+            ctx.fillStyle = '#FBBF24';
+            ctx.beginPath();
+            ctx.moveTo(hw + 10, -15);
+            ctx.bezierCurveTo(hw + 25, -15, hw + 25, hh * 1.2 - 15, hw + 10, hh * 1.2 - 15);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // 5. Cánh kép LEGO
+            ctx.fillStyle = '#3B82F6';
+            ctx.beginPath();
+            ctx.roundRect(-15, hh * 1.2 - 15, 50, 8, 3);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#475569';
+            ctx.fillRect(5, -12, 6, 25);
+            ctx.strokeRect(5, -12, 6, 25);
+
+            ctx.fillStyle = '#3B82F6';
+            ctx.beginPath();
+            ctx.roundRect(-15, -34, 50, 8, 3);
+            ctx.fill();
+            ctx.stroke();
+
+            // 6. Bánh xe đáp máy bay
+            ctx.fillStyle = '#1E293B';
+            ctx.beginPath();
+            ctx.arc(-10, hh * 1.2 + 8, 8, 0, Math.PI*2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#FFFFFF';
+            ctx.beginPath();
+            ctx.arc(-10, hh * 1.2 + 8, 3, 0, Math.PI*2);
+            ctx.fill();
+
+            ctx.fillStyle = '#1E293B';
+            ctx.beginPath();
+            ctx.arc(20, hh * 1.2 + 8, 8, 0, Math.PI*2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#FFFFFF';
+            ctx.beginPath();
+            ctx.arc(20, hh * 1.2 + 8, 3, 0, Math.PI*2);
+            ctx.fill();
+
+            // 7. Cánh quạt
+            ctx.save();
+            ctx.translate(hw + 22, -3);
+            p.propellerAngle += 0.45; 
+            ctx.rotate(p.propellerAngle);
+            ctx.fillStyle = '#F8FAFC';
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(-4, -28, 8, 56, 3);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#F97316';
+            ctx.beginPath();
+            ctx.arc(0, 0, 5, 0, Math.PI*2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+
+            ctx.restore();
+        }
+
+        // Vẽ Máy bay quân địch LEGO phản diện (Màu Đen - Tím, kính buồng lái Xanh Neon lá cây độc hại) - CHỈ CHẾ ĐỘ KHÓ
+        function drawLegoEnemyPlane(ctx, ep) {
+            ctx.save();
+            ctx.translate(ep.x + ep.width/2, ep.y + ep.height/2);
+
+            // Máy bay địch bay về bên trái, nên đầu chúc sang trái
+            ctx.scale(-ep.width / 85, ep.height / 55); 
+
+            const hw = 85 / 2;
+            const hh = 55 / 2;
+
+            // 1. Đuôi máy bay quân địch LEGO màu đen
+            ctx.fillStyle = '#1E293B';
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.moveTo(-hw + 10, -5);
+            ctx.lineTo(-hw, -25);
+            ctx.lineTo(-hw + 15, -25);
+            ctx.lineTo(-hw + 25, -5);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // 2. Thân chính màu Tím huyền bí
+            ctx.fillStyle = '#7C3AED'; 
+            ctx.beginPath();
+            ctx.roundRect(-hw + 15, -15, hw * 1.5, hh * 1.2, 8);
+            ctx.fill();
+            ctx.stroke();
+
+            // Vân LEGO dập chìm màu sẫm
+            ctx.fillStyle = '#5B21B6';
+            ctx.fillRect(-hw + 30, -5, 45, 3);
+
+            // 3. Buồng lái kính màu Xanh Neon chuối độc hại
+            ctx.fillStyle = '#22C55E'; 
+            ctx.beginPath();
+            ctx.moveTo(10, -15);
+            ctx.lineTo(25, -15);
+            ctx.lineTo(15, -28);
+            ctx.lineTo(0, -28);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Đầu phi công phản diện LEGO
+            ctx.fillStyle = '#374151';
+            ctx.beginPath();
+            ctx.arc(5, -20, 6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // 4. Mũi máy bay bo đầu vàng nhạt/bạc
+            ctx.fillStyle = '#94A3B8';
+            ctx.beginPath();
+            ctx.moveTo(hw + 10, -15);
+            ctx.bezierCurveTo(hw + 25, -15, hw + 25, hh * 1.2 - 15, hw + 10, hh * 1.2 - 15);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // 5. Hệ thống Cánh dơi sắc sảo (Màu Đen của thế lực bóng tối)
+            ctx.fillStyle = '#1E293B';
+            ctx.beginPath();
+            ctx.roundRect(-15, hh * 1.2 - 15, 50, 8, 3);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#475569';
+            ctx.fillRect(5, -12, 6, 25);
+            ctx.strokeRect(5, -12, 6, 25);
+
+            ctx.fillStyle = '#1E293B';
+            ctx.beginPath();
+            ctx.roundRect(-15, -34, 50, 8, 3);
+            ctx.fill();
+            ctx.stroke();
+
+            // 6. Bánh xe đáp
+            ctx.fillStyle = '#111827';
+            ctx.beginPath();
+            ctx.arc(-10, hh * 1.2 + 8, 8, 0, Math.PI*2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#111827';
+            ctx.beginPath();
+            ctx.arc(20, hh * 1.2 + 8, 8, 0, Math.PI*2);
+            ctx.fill();
+            ctx.stroke();
+
+            // 7. Cánh quạt thép của quân địch
+            ctx.save();
+            ctx.translate(hw + 22, -3);
+            ep.propellerAngle += 0.55; 
+            ctx.rotate(ep.propellerAngle);
+            ctx.fillStyle = '#111827';
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(-4, -28, 8, 56, 3);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#DC2626'; 
+            ctx.beginPath();
+            ctx.arc(0, 0, 5, 0, Math.PI*2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+
+            ctx.restore();
+        }
+
+        // Vẽ Quả Tên Lửa LEGO do địch phóng ra - CHỈ CHẾ ĐỘ KHÓ
+        function drawLegoMissile(ctx, m) {
+            ctx.save();
+            ctx.translate(m.x + m.width/2, m.y + m.height/2);
+
+            // Đầu tên lửa chúc về bên trái
+            ctx.scale(-m.width / 24, m.height / 10);
+
+            // Thân chính màu vàng chanh/đỏ
+            ctx.fillStyle = '#DC2626'; 
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.roundRect(-12, -5, 20, 10, 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Mũi nhọn tên lửa
+            ctx.fillStyle = '#F59E0B'; 
+            ctx.beginPath();
+            ctx.moveTo(8, -5);
+            ctx.lineTo(15, 0);
+            ctx.lineTo(8, 5);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Đuôi cánh giữ cân bằng tên lửa
+            ctx.fillStyle = '#1E293B';
+            ctx.fillRect(-12, -8, 3, 3);
+            ctx.strokeRect(-12, -8, 3, 3);
+            ctx.fillRect(-12, 5, 3, 3);
+            ctx.strokeRect(-12, 5, 3, 3);
+
+            // Đuôi lửa nhấp nháy phát sáng phía sau
+            ctx.fillStyle = Math.random() > 0.5 ? '#F59E0B' : '#EF4444';
+            ctx.beginPath();
+            ctx.moveTo(-12, -3);
+            ctx.lineTo(-22 - Math.random()*8, 0);
+            ctx.lineTo(-12, 3);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        // Vẽ tên lửa LEGO phe mình phóng đi (Màu Xanh lục - Vàng sáng)
+        function drawPlayerMissile(ctx, m) {
+            ctx.save();
+            ctx.translate(m.x + m.width/2, m.y + m.height/2);
+
+            // Đầu tên lửa bay sang phải
+            ctx.scale(m.width / 24, m.height / 10);
+
+            // Thân chính LEGO màu lục neon rực rỡ
+            ctx.fillStyle = '#10B981'; 
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.roundRect(-12, -5, 20, 10, 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Đầu nhọn tên lửa màu vàng óng
+            ctx.fillStyle = '#FBBF24';
+            ctx.beginPath();
+            ctx.moveTo(8, -5);
+            ctx.lineTo(15, 0);
+            ctx.lineTo(8, 5);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Đuôi cánh giữ cân bằng
+            ctx.fillStyle = '#1E293B';
+            ctx.fillRect(-12, -8, 3, 3);
+            ctx.strokeRect(-12, -8, 3, 3);
+            ctx.fillRect(-12, 5, 3, 3);
+            ctx.strokeRect(-12, 5, 3, 3);
+
+            // Đuôi lửa phản lực rực cháy phía sau
+            ctx.fillStyle = Math.random() > 0.5 ? '#3B82F6' : '#60A5FA'; 
+            ctx.beginPath();
+            ctx.moveTo(-12, -3);
+            ctx.lineTo(-20 - Math.random()*5, 0);
+            ctx.lineTo(-12, 3);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        // Vẽ Vật cản Khinh khí cầu LEGO đáng yêu
+        function drawLegoBalloon(ctx, b) {
+            ctx.save();
+            ctx.translate(b.x + b.width/2, b.y + b.height/2);
+
+            if (b.speedMultiplier > 1.2) {
+                ctx.rotate(-0.06);
+            } else if (b.speedMultiplier < 0.8) {
+                ctx.rotate(0.04);
+            }
+
+            ctx.scale(b.width / 80, b.height / 110);
+
+            const hw = 40;
+            const hh = 55;
+
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(-15, 0);
+            ctx.lineTo(-10, hh - 10);
+            ctx.moveTo(15, 0);
+            ctx.lineTo(10, hh - 10);
+            ctx.stroke();
+
+            const colors = ['#EF4444', '#FBBF24', '#10B981', '#3B82F6'];
+            const rWidth = 80 / 4;
+            
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(0, -5, 40, 0, Math.PI * 2);
+            ctx.clip(); 
+
+            for (let i = 0; i < 4; i++) {
+                ctx.fillStyle = colors[i];
+                ctx.fillRect(-40 + i * rWidth, -hh, rWidth, hh * 2);
+            }
+            ctx.restore();
+
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.arc(0, -5, 40, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.fillStyle = '#78350F';
+            ctx.beginPath();
+            ctx.roundRect(-15, hh - 10, 30, 20, 4);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        // Vẽ Đám mây bão xám xịt nhấp nháy tia sét
+        function drawStormCloud(ctx, c) {
+            ctx.save();
+            ctx.translate(c.x + c.width/2, c.y + c.height/2);
+
+            if (c.speedMultiplier > 1.3) {
+                ctx.translate((Math.random() - 0.5) * 3, (Math.random() - 0.5) * 3);
+            }
+
+            ctx.scale(c.width / 80, c.height / 60);
+
+            const hh = 30;
+
+            ctx.fillStyle = '#475569';
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            const r = hh / 1.25; 
+            ctx.arc(-20, 0, r, 0, Math.PI * 2);
+            ctx.arc(20, 0, r, 0, Math.PI * 2);
+            ctx.arc(0, -r*0.3, r * 1.4, 0, Math.PI * 2);
+            ctx.rect(-20, -r, 40, hh);
+            ctx.fill();
+            ctx.stroke();
+
+            if (Math.random() < 0.12) {
+                ctx.fillStyle = '#FBBF24';
+                ctx.beginPath();
+                ctx.moveTo(-10, r);
+                ctx.lineTo(-20, r + 15);
+                ctx.lineTo(-5, r + 12);
+                ctx.lineTo(-12, r + 30);
+                ctx.lineTo(10, r + 10);
+                ctx.lineTo(-2, r + 10);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            ctx.restore();
+        }
+
+        // Vẽ viên gạch vàng LEGO óng ánh
+        function drawLegoCoin(ctx, c) {
+            ctx.save();
+            ctx.translate(c.x + c.width/2, c.y + c.height/2);
+            
+            const pulse = Math.sin(Date.now() * 0.007) * 0.15;
+            ctx.rotate(pulse);
+
+            ctx.scale(c.width / 32, c.height / 24);
+
+            ctx.fillStyle = '#FBBF24';
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.roundRect(-16, -12, 32, 24, 4);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#F59E0B';
+            ctx.beginPath();
+            ctx.roundRect(-10.6, -16, 8, 5, 1);
+            ctx.roundRect(2.6, -16, 8, 5, 1);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        // --- HỆ THỐNG HIỆU ỨNG HẠT (PARTICLES) ---
+
+        // Tạo vụ nổ tan rã khối LEGO hoành tráng khi thua cuộc hoặc khi bắn hạ kẻ địch
+        function spawnLegoExplosion(x, y, customColors) {
+            const colors = customColors || ['#EF4444', '#3B82F6', '#FBBF24', '#10B981', '#FFFFFF', '#475569'];
+            for (let i = 0; i < 30; i++) {
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: (Math.random() - 0.5) * 12,
+                    vy: (Math.random() - 0.5) * 12,
+                    width: 6 + Math.random() * 8, 
+                    height: 6 + Math.random() * 8,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    angle: Math.random() * Math.PI * 2,
+                    rotationSpeed: (Math.random() - 0.5) * 0.3,
+                    life: 1.0,
+                    decay: 0.015 + Math.random() * 0.02
+                });
+            }
+        }
+
+        // Tạo khói động cơ máy bay rỉ ra nhẹ nhàng phía sau
+        function spawnEngineSmoke(x, y) {
+            particles.push({
+                x: x,
+                y: y,
+                vx: -3 - Math.random() * 2,
+                vy: (Math.random() - 0.5) * 1.5,
+                radius: 3 + Math.random() * 4,
+                color: 'rgba(255, 255, 255, 0.65)',
+                life: 1.0,
+                decay: 0.03,
+                type: 'smoke'
+            });
+        }
+
+        // Cập nhật và vẽ các hạt hiệu ứng bay
+        function updateAndDrawParticles(ctx) {
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.life -= p.decay;
+
+                if (p.life <= 0) {
+                    particles.splice(i, 1);
+                    continue;
+                }
+
+                ctx.save();
+                ctx.globalAlpha = p.life;
+
+                if (p.type === 'smoke') {
+                    ctx.fillStyle = p.color;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                    ctx.fill();
+                } else {
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate(p.angle);
+                    p.angle += p.rotationSpeed;
+                    
+                    ctx.fillStyle = p.color;
+                    ctx.strokeStyle = '#000000';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.roundRect(-p.width/2, -p.height/2, p.width, p.height, 2);
+                    ctx.fill();
+                    ctx.stroke();
+                }
+                ctx.restore();
+            }
+        }
+
+        // Hàm hỗ trợ kích hoạt bắn tên lửa phe bạn
+        function firePlayerMissile() {
+            if (state !== 'PLAYING') return;
+            if (player.shootCooldown > 0) return; 
+
+            // Khởi tạo quả tên lửa ngay đầu mũi máy bay
+            playerMissiles.push({
+                x: player.x + player.width - 5,
+                y: player.y + player.height / 2 - 5,
+                width: 24,
+                height: 10,
+                vx: 8.5 
+            });
+
+            // Phát âm thanh piu piu sống động
+            audio.playPlayerShoot();
+
+            // Trừ 10 điểm tích lũy theo yêu cầu của bạn (Giới hạn tối thiểu là 0 điểm)
+            score = Math.max(0, score - 10);
+            document.getElementById('hudScore').innerText = `ĐIỂM: ${score}`;
+
+            // Tạo các hạt lửa khói nổ nhẹ ở miệng nòng súng
+            for (let i = 0; i < 4; i++) {
+                particles.push({
+                    x: player.x + player.width,
+                    y: player.y + player.height / 2,
+                    vx: 1 + Math.random() * 3,
+                    vy: (Math.random() - 0.5) * 3,
+                    width: 4,
+                    height: 4,
+                    color: '#FBBF24',
+                    angle: Math.random() * Math.PI,
+                    rotationSpeed: 0.1,
+                    life: 0.8,
+                    decay: 0.08
+                });
+            }
+
+            // Hồi chiêu bắn 350ms
+            player.shootCooldown = 350;
+        }
+
+        // --- VÒNG LẶP CHÍNH CỦA TRÒ CHƠI (GAME LOOP) ---
+
+        function update(deltaTime) {
+            if (state !== 'PLAYING') return;
+
+            // 1. Tăng tốc độ và tăng độ khó theo thời gian chơi
+            difficultyTimer += deltaTime;
+            if (difficultyTimer > 5000) { 
+                gameSpeed += 0.2;
+                difficultyTimer = 0;
+            }
+
+            // Giảm dần thời gian hồi nòng súng bắn tên lửa
+            if (player.shootCooldown > 0) {
+                player.shootCooldown -= deltaTime;
+            }
+
+            // 2. Xử lý điều khiển phím lướt bay mượt mà (Hỗ trợ 4 hướng: Lên, Xuống, Tiến, Lùi)
+            if (keys['ArrowUp'] || keys['KeyW']) {
+                player.targetVy = -6.5;
+            } else if (keys['ArrowDown'] || keys['KeyS']) {
+                player.targetVy = 6.5;
+            } else {
+                player.targetVy = 0;
+            }
+
+            if (keys['ArrowRight'] || keys['KeyD']) {
+                player.targetVx = 5.5; 
+            } else if (keys['ArrowLeft'] || keys['KeyA']) {
+                player.targetVx = -5.5; 
+            } else {
+                player.targetVx = 0;
+            }
+
+            // Xử lý bắn bằng bàn phím (Space hoặc phím J)
+            if (keys['Space'] || keys['KeyJ']) {
+                firePlayerMissile();
+            }
+
+            // Áp dụng lực quán tính vật lý
+            player.vy += (player.targetVy - player.vy) * player.accel;
+            player.vy *= player.friction;
+            player.y += player.vy;
+
+            player.vx += (player.targetVx - player.vx) * player.accel;
+            player.vx *= player.friction;
+            player.x += player.vx;
+
+            // Giới hạn không gian di chuyển dọc (Y)
+            if (player.y < 10) {
+                player.y = 10;
+                player.vy = 0;
+            }
+            if (player.y > canvas.height - player.height - 10) {
+                player.y = canvas.height - player.height - 10;
+                player.vy = 0;
+            }
+
+            // Giới hạn không gian di chuyển ngang (X)
+            if (player.x < 10) {
+                player.x = 10;
+                player.vx = 0;
+            }
+            if (player.x > canvas.width - player.width - 10) {
+                player.x = canvas.width - player.width - 10;
+                player.vx = 0;
+            }
+
+            // Cập nhật âm thanh cao độ động cơ máy bay
+            audio.updateEnginePitch(player.y, player.y, player.vy, player.vx);
+
+            // Nhả khói động cơ phía sau đuôi
+            if (Math.random() < 0.3) {
+                spawnEngineSmoke(player.x, player.y + player.height/2);
+            }
+
+            // 3. Quản lý Mây Parallax nền trời trôi ngược chiều bay
+            clouds.forEach(cloud => {
+                cloud.x -= cloud.speed * (gameSpeed * 0.4);
+                if (cloud.x + cloud.width < 0) {
+                    cloud.x = canvas.width + Math.random() * 100;
+                    cloud.y = Math.random() * (canvas.height * 0.6);
+                }
+            });
+
+            // 4. Tạo ngẫu nhiên Vật cản & Gạch LEGO vàng thu thập (GIẢM TẦN SUẤT XUẤT HIỆN)
+            spawnTimer += deltaTime;
+            const currentSpawnCooldown = difficulty === 'HARD' ? 1800 : 2400; 
+            if (spawnTimer > currentSpawnCooldown) { 
+                spawnTimer = 0;
+                
+                const isBalloon = Math.random() > 0.45;
+                const obsWidth = 45 + Math.random() * 15;
+                const obsHeight = isBalloon ? 75 : 42;
+                const obsY = Math.random() * (canvas.height - obsHeight - 60) + 30;
+
+                const randType = Math.random();
+                let verticalType = 'static'; 
+                if (randType < 0.35) {
+                    verticalType = 'wave';  
+                } else if (randType < 0.65) {
+                    verticalType = 'bounce'; 
+                }
+
+                obstacles.push({
+                    x: canvas.width,
+                    y: obsY,
+                    baseY: obsY, 
+                    width: obsWidth,
+                    height: obsHeight,
+                    type: isBalloon ? 'balloon' : 'storm',
+                    passed: false,
+
+                    verticalType: verticalType,
+                    waveAmplitude: 30 + Math.random() * 35, 
+                    waveSpeed: 0.02 + Math.random() * 0.03, 
+                    wavePhase: Math.random() * Math.PI * 2,
+                    vy: (Math.random() > 0.5 ? 1 : -1) * (1.1 + Math.random() * 1.3), 
+
+                    speedMultiplier: 1.0,
+                    targetSpeedMultiplier: 1.0,
+                    speedChangeTimer: 500 + Math.random() * 1500 
+                });
+
+                // Spawn đồng vàng LEGO nhỏ gọn
+                if (Math.random() < 0.75) {
+                    const coinY = obsY > canvas.height / 2 ? obsY - 70 : obsY + obsHeight + 25;
+                    if (coinY > 30 && coinY < canvas.height - 50) {
+                        coins.push({
+                            x: canvas.width + 50,
+                            y: coinY,
+                            width: 22,   
+                            height: 17,  
+                            collected: false
+                        });
+                    }
+                }
+            }
+
+            // 5. Cập nhật di chuyển Tên lửa của người chơi & Kiểm tra va chạm dọn vật cản
+            for (let i = playerMissiles.length - 1; i >= 0; i--) {
+                const pm = playerMissiles[i];
+                pm.x += pm.vx;
+
+                // Xóa khi bay khỏi rìa phải màn hình
+                if (pm.x > canvas.width) {
+                    playerMissiles.splice(i, 1);
+                    continue;
+                }
+
+                let missileDestroyed = false;
+
+                // Va chạm tên lửa với Chướng ngại vật thường (Khinh khí cầu / Mây bão)
+                for (let j = obstacles.length - 1; j >= 0; j--) {
+                    const obs = obstacles[j];
+                    if (
+                        pm.x < obs.x + obs.width &&
+                        pm.x + pm.width > obs.x &&
+                        pm.y < obs.y + obs.height &&
+                        pm.y + pm.height > obs.y
+                    ) {
+                        // Kích nổ chướng ngại vật thành công!
+                        audio.playExplosion();
+                        spawnLegoExplosion(obs.x + obs.width/2, obs.y + obs.height/2, obs.type === 'balloon' ? ['#EF4444', '#FBBF24', '#10B981'] : ['#475569', '#94A3B8', '#FBBF24']);
+                        
+                        obstacles.splice(j, 1);
+                        missileDestroyed = true;
+                        score += 5; // Thêm 5 điểm khích lệ phá hủy vật cản
+                        document.getElementById('hudScore').innerText = `ĐIỂM: ${score}`;
+                        break;
+                    }
+                }
+
+                if (missileDestroyed) {
+                    playerMissiles.splice(i, 1);
+                    continue;
+                }
+
+                // CHỈ Ở CHẾ ĐỘ KHÓ: Va chạm tên lửa ta với máy bay địch hoặc tên lửa địch
+                if (difficulty === 'HARD') {
+                    // Kiểm tra va chạm với máy bay quân địch
+                    for (let j = enemyPlanes.length - 1; j >= 0; j--) {
+                        const ep = enemyPlanes[j];
+                        if (
+                            pm.x < ep.x + ep.width &&
+                            pm.x + pm.width > ep.x &&
+                            pm.y < ep.y + ep.height &&
+                            pm.y + pm.height > ep.y
+                        ) {
+                            audio.playExplosion();
+                            spawnLegoExplosion(ep.x + ep.width/2, ep.y + ep.height/2, ['#1E293B', '#7C3AED', '#22C55E']);
+                            
+                            enemyPlanes.splice(j, 1);
+                            missileDestroyed = true;
+                            
+                            score += 25; // Bắn hạ máy bay địch được cộng điểm
+                            sessionXP += 1; // THÊM 1 ĐIỂM KINH NGHIỆM PHI CÔNG (Mỗi máy bay bắn hạ được 1 EXP)
+                            
+                            document.getElementById('hudScore').innerText = `ĐIỂM: ${score}`;
+                            break;
+                        }
+                    }
+
+                    if (missileDestroyed) {
+                        playerMissiles.splice(i, 1);
+                        continue;
+                    }
+
+                    // Kiểm tra va chạm với tên lửa của địch
+                    for (let j = enemyMissiles.length - 1; j >= 0; j--) {
+                        const em = enemyMissiles[j];
+                        if (
+                            pm.x < em.x + em.width &&
+                            pm.x + pm.width > em.x &&
+                            pm.y < em.y + em.height &&
+                            pm.y + pm.height > em.y
+                        ) {
+                            audio.playExplosion();
+                            spawnLegoExplosion(em.x + em.width/2, em.y + em.height/2, ['#EF4444', '#FBBF24']);
+                            
+                            enemyMissiles.splice(j, 1);
+                            missileDestroyed = true;
+                            score += 10; 
+                            document.getElementById('hudScore').innerText = `ĐIỂM: ${score}`;
+                            break;
+                        }
+                    }
+
+                    if (missileDestroyed) {
+                        playerMissiles.splice(i, 1);
+                        continue;
+                    }
+                }
+            }
+
+            // 6. CHỈ CÓ Ở CHẾ ĐỘ KHÓ (HARD MODE): CẬP NHẬT KẺ ĐỊCH VÀ TÊN LỬA ĐỊCH
+            if (difficulty === 'HARD') {
+                warningTimer += deltaTime;
+
+                enemySpawnTimer += deltaTime;
+                if (enemySpawnTimer > 4500) {
+                    enemySpawnTimer = 0;
+                    const enemyY = Math.random() * (canvas.height - 80) + 40;
+                    
+                    activeWarnings.push({
+                        y: enemyY,
+                        timer: 1200 
+                    });
+                    
+                    audio.playWarning();
+
+                    setTimeout(() => {
+                        if (state === 'PLAYING') {
+                            enemyPlanes.push({
+                                x: canvas.width,
+                                y: enemyY,
+                                width: 60,
+                                height: 39,
+                                propellerAngle: 0,
+                                speed: 3.5 + Math.random() * 1.5,
+                                shootCooldown: 1200 + Math.random() * 800, 
+                                passed: false
+                            });
+                        }
+                    }, 1200);
+                }
+
+                for (let i = activeWarnings.length - 1; i >= 0; i--) {
+                    activeWarnings[i].timer -= deltaTime;
+                    if (activeWarnings[i].timer <= 0) {
+                        activeWarnings.splice(i, 1);
+                    }
+                }
+
+                for (let i = enemyPlanes.length - 1; i >= 0; i--) {
+                    const ep = enemyPlanes[i];
+                    ep.x -= ep.speed; 
+
+                    const dy = player.y - ep.y;
+                    ep.y += dy * 0.02; 
+
+                    ep.shootCooldown -= deltaTime;
+                    if (ep.shootCooldown <= 0) {
+                        ep.shootCooldown = 1500 + Math.random() * 1000;
+                        
+                        enemyMissiles.push({
+                            x: ep.x - 10,
+                            y: ep.y + ep.height/2 - 4,
+                            width: 24,
+                            height: 10,
+                            vx: -7.5, 
+                            vy: (player.y - ep.y) * 0.01 
+                        });
+                        audio.playMissileLaunch();
+                    }
+
+                    if (ep.x + ep.width < 0) {
+                        enemyPlanes.splice(i, 1);
+                        continue;
+                    }
+
+                    if (!ep.passed && ep.x + ep.width < player.x) {
+                        ep.passed = true;
+                        score += 30; 
+                        document.getElementById('hudScore').innerText = `ĐIỂM: ${score}`;
+                    }
+
+                    if (
+                        player.x + 8 < ep.x + ep.width &&
+                        player.x + player.width - 10 > ep.x &&
+                        player.y + 8 < ep.y + ep.height &&
+                        player.y + player.height - 8 > ep.y
+                    ) {
+                        spawnLegoExplosion(ep.x + ep.width/2, ep.y + ep.height/2, ['#1E293B', '#7C3AED', '#22C55E']);
+                        triggerGameOver();
+                    }
+                }
+
+                for (let i = enemyMissiles.length - 1; i >= 0; i--) {
+                    const m = enemyMissiles[i];
+                    m.x += m.vx;
+                    m.y += m.vy;
+
+                    if (m.x + m.width < 0) {
+                        enemyMissiles.splice(i, 1);
+                        continue;
+                    }
+
+                    if (
+                        player.x + 8 < m.x + m.width &&
+                        player.x + player.width - 8 > m.x &&
+                        player.y + 8 < m.y + m.height &&
+                        player.y + player.height - 8 > m.y
+                    ) {
+                        spawnLegoExplosion(m.x + m.width/2, m.y + m.height/2, ['#EF4444', '#FBBF24', '#F59E0B']);
+                        triggerGameOver();
+                    }
+                }
+            }
+
+            // 7. Di chuyển & kiểm tra va chạm với Vật cản thường (Balloons / Clouds)
+            for (let i = obstacles.length - 1; i >= 0; i--) {
+                const obs = obstacles[i];
+
+                obs.speedChangeTimer -= deltaTime;
+                if (obs.speedChangeTimer <= 0) {
+                    obs.targetSpeedMultiplier = 0.5 + Math.random() * 1.3;
+                    obs.speedChangeTimer = 1000 + Math.random() * 2000; 
+                }
+                obs.speedMultiplier += (obs.targetSpeedMultiplier - obs.speedMultiplier) * 0.05;
+
+                // Di chuyển sang trái
+                obs.x -= gameSpeed * obs.speedMultiplier;
+
+                // Xử lý chuyển động lên/xuống dọc
+                if (obs.verticalType === 'wave') {
+                    obs.wavePhase += obs.waveSpeed;
+                    obs.y = obs.baseY + Math.sin(obs.wavePhase) * obs.waveAmplitude;
+                } else if (obs.verticalType === 'bounce') {
+                    obs.y += obs.vy;
+                    if (obs.y < 15 || obs.y > canvas.height - obs.height - 15) {
+                        obs.vy = -obs.vy;
+                    }
+                }
+
+                // Giới hạn dọc
+                if (obs.y < 10) obs.y = 10;
+                if (obs.y > canvas.height - obs.height - 10) obs.y = canvas.height - obs.height - 10;
+
+                // Xóa vật cản khi lướt ra ngoài màn hình trái
+                if (obs.x + obs.width < 0) {
+                    obstacles.splice(i, 1);
+                    continue;
+                }
+
+                // Cộng điểm thưởng khi lướt thành công
+                if (!obs.passed && obs.x + obs.width < player.x) {
+                    obs.passed = true;
+                    score += 10;
+                    document.getElementById('hudScore').innerText = `ĐIỂM: ${score}`;
+                }
+
+                // KIỂM TRA VA CHẠM
+                if (
+                    player.x + 8 < obs.x + obs.width &&
+                    player.x + player.width - 10 > obs.x &&
+                    player.y + 8 < obs.y + obs.height &&
+                    player.y + player.height - 8 > obs.y
+                ) {
+                    triggerGameOver();
+                }
+            }
+
+            // 8. Di chuyển & kiểm tra thu thập đồng gạch vàng LEGO
+            for (let i = coins.length - 1; i >= 0; i--) {
+                const coin = coins[i];
+                coin.x -= gameSpeed;
+
+                if (coin.x + coin.width < 0) {
+                    coins.splice(i, 1);
+                    continue;
+                }
+
+                // Kiểm tra va chạm ăn xu vàng gạch LEGO
+                if (
+                    player.x < coin.x + coin.width &&
+                    player.x + player.width > coin.x &&
+                    player.y < coin.y + coin.height &&
+                    player.y + player.height > coin.y
+                ) {
+                    audio.playCoin();
+                    coinsCollected++;
+                    score += 25; 
+                    
+                    document.getElementById('hudCoins').innerText = coinsCollected;
+                    document.getElementById('hudScore').innerText = `ĐIỂM: ${score}`;
+                    
+                    for (let j = 0; j < 5; j++) {
+                        particles.push({
+                            x: coin.x + 11,
+                            y: coin.y + 8,
+                            vx: (Math.random() - 0.5) * 6,
+                            vy: (Math.random() - 0.5) * 6,
+                            width: 5,
+                            height: 5,
+                            color: '#FBBF24',
+                            angle: Math.random() * Math.PI,
+                            rotationSpeed: 0.1,
+                            life: 1.0,
+                            decay: 0.05
+                        });
+                    }
+                    
+                    coins.splice(i, 1);
+                }
+            }
+        }
+
+        // Vẽ toàn bộ thế giới trò chơi
+        function draw() {
+            // Xóa canvas bằng màu xanh nền trời mát mẻ
+            ctx.fillStyle = '#7DD3FC';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // 1. Vẽ các dải mây bồng bềnh cuộn trôi xa xa
+            clouds.forEach(cloud => {
+                drawLegoCloud(ctx, cloud.x, cloud.y, cloud.width, cloud.height, cloud.opacity);
+            });
+
+            // 2. Vẽ các đám gạch vàng thu hoạch trên đường
+            coins.forEach(coin => {
+                drawLegoCoin(ctx, coin);
+            });
+
+            // 3. Vẽ chướng ngại vật linh hoạt thường (Balloons / Clouds)
+            obstacles.forEach(obs => {
+                if (obs.type === 'balloon') {
+                    drawLegoBalloon(ctx, obs);
+                } else {
+                    drawStormCloud(ctx, obs);
+                }
+
+                // Vẽ đường gió phản lực khi chúng di chuyển nhanh
+                if (obs.speedMultiplier > 1.3 && Math.random() < 0.25) {
+                    ctx.save();
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
+                    ctx.lineWidth = 2.5;
+                    ctx.beginPath();
+                    const windX = obs.x + obs.width + 4;
+                    const windY = obs.y + obs.height / 2 + (Math.random() - 0.5) * 15;
+                    ctx.moveTo(windX, windY);
+                    ctx.lineTo(windX + 18, windY);
+                    ctx.stroke();
+                    ctx.restore();
+                }
+            });
+
+            // 4. Vẽ tên lửa của người chơi phóng đi
+            playerMissiles.forEach(pm => {
+                drawPlayerMissile(ctx, pm);
+            });
+
+            // 5. CHỈ CHẾ ĐỘ KHÓ: VẼ KẺ ĐỊCH, TÊN LỬA VÀ ĐÈN CẢNH BÁO NGUY HIỂM
+            if (difficulty === 'HARD') {
+                enemyPlanes.forEach(ep => {
+                    drawLegoEnemyPlane(ctx, ep);
+                });
+
+                enemyMissiles.forEach(m => {
+                    drawLegoMissile(ctx, m);
+                });
+
+                activeWarnings.forEach(w => {
+                    if (Math.floor(warningTimer / 150) % 2 === 0) {
+                        ctx.save();
+                        ctx.fillStyle = 'rgba(239, 68, 68, 0.7)'; 
+                        ctx.strokeStyle = '#000000';
+                        ctx.lineWidth = 2;
+                        ctx.beginPath();
+                        ctx.roundRect(canvas.width - 150, w.y - 12, 140, 30, 6);
+                        ctx.fill();
+                        ctx.stroke();
+
+                        ctx.fillStyle = '#FFFFFF';
+                        ctx.font = 'bold 11px Fredoka One, cursive';
+                        ctx.textAlign = 'center';
+                        ctx.fillText('⚠️ ĐỊCH LAO TỚI!', canvas.width - 80, w.y + 7);
+                        ctx.restore();
+                    }
+                });
+            }
+
+            // 6. Vẽ hiệu ứng vụ nổ gạch LEGO & Khói phản lực
+            updateAndDrawParticles(ctx);
+
+            // 7. Vẽ máy bay LEGO phe ta dũng cảm nếu chưa nổ
+            if (state !== 'GAMEOVER') {
+                drawLegoAirplane(ctx, player);
+            }
+        }
+
+        let lastTime = 0;
+        function gameLoop(timestamp) {
+            if (!lastTime) lastTime = timestamp;
+            const deltaTime = timestamp - lastTime;
+            lastTime = timestamp;
+
+            update(deltaTime);
+            draw();
+
+            if (state === 'PLAYING') {
+                requestAnimationFrame(gameLoop);
+            }
+        }
+
+        // --- CÁC HÀM QUẢN LÝ TRẠNG THÁI GAME ---
+
+        function startGame(selectedDifficulty) {
+            difficulty = selectedDifficulty;
+            audio.init();
+            audio.startEngine();
+
+            state = 'PLAYING';
+            score = 0;
+            coinsCollected = 0;
+            sessionXP = 0; // Đặt lại XP trận mới về 0
+            gameSpeed = difficulty === 'HARD' ? 4.5 : 3.8; 
+            spawnTimer = 0;
+            difficultyTimer = 0;
+            
+            // Khởi tạo các mảng
+            obstacles = [];
+            coins = [];
+            particles = [];
+            playerMissiles = [];
+            enemyPlanes = [];
+            enemyMissiles = [];
+            activeWarnings = [];
+            enemySpawnTimer = 3000; 
+
+            // Khởi tạo vị trí máy bay ở tâm bên trái
+            player.x = 100;
+            player.y = canvas.height / 2;
+            player.vx = 0;
+            player.vy = 0;
+            player.targetVx = 0;
+            player.targetVy = 0;
+            player.shootCooldown = 0;
+
+            // Cập nhật giao diện HUD
+            document.getElementById('hudScore').innerText = `ĐIỂM: 0`;
+            document.getElementById('hudCoins').innerText = `0`;
+            
+            // Đồng bộ hạng phi công hiển thị thời gian thực lên HUD
+            const currentXP = parseInt(localStorage.getItem('lego_sky_pilot_xp')) || 0;
+            const { currentRank } = getPilotRankInfo(currentXP);
+            
+            const hudRankBadge = document.getElementById('hudRank');
+            hudRankBadge.innerText = currentRank.name;
+            hudRankBadge.className = `${currentRank.color} lego-border lego-shadow px-3 py-1.5 rounded-xl font-game text-xs md:text-sm flex items-center justify-center pointer-events-auto text-white`;
+            
+            if (currentRank.name === 'HẠNG S') {
+                hudRankBadge.classList.add('text-black');
+                hudRankBadge.classList.remove('text-white');
+            }
+
+            const diffBadge = document.getElementById('hudDifficultyBadge');
+            if (difficulty === 'HARD') {
+                diffBadge.innerText = 'CHẾ ĐỘ: KHÓ ⚔️';
+                diffBadge.classList.replace('bg-green-500', 'bg-red-500');
+            } else {
+                diffBadge.innerText = 'CHẾ ĐỘ: DỄ ☁️';
+                diffBadge.classList.replace('bg-red-500', 'bg-green-500');
+            }
+
+            // Điều hướng màn hình
+            document.getElementById('mainMenu').classList.add('hidden');
+            document.getElementById('gameOverMenu').classList.add('hidden');
+            document.getElementById('hud').classList.remove('hidden');
+            
+            // Hiện nút di động nếu là cảm ứng
+            if (window.innerWidth < 768 || 'ontouchstart' in window) {
+                document.getElementById('mobileControls').classList.remove('hidden');
+            }
+
+            initClouds();
+            lastTime = 0;
+            requestAnimationFrame(gameLoop);
+        }
+
+        function triggerGameOver() {
+            state = 'GAMEOVER';
+            audio.stopEngine();
+            audio.playCrash();
+
+            // Hiệu ứng bùng nổ gạch LEGO bay muôn phương cực bốc!
+            spawnLegoExplosion(player.x + player.width/2, player.y + player.height/2);
+
+            // Cập nhật kỷ lục lên bộ nhớ lưu trữ trình duyệt (localStorage)
+            let isNewHigh = false;
+            if (score > localHighScore) {
+                localHighScore = score;
+                localStorage.setItem('lego_sky_highscore', score);
+                isNewHigh = true;
+            }
+
+            // Cộng dồn xu LEGO gạch nhặt được
+            const currentTotalCoins = parseInt(localTotalCoins) + coinsCollected;
+            localStorage.setItem('lego_sky_coins', currentTotalCoins);
+            localTotalCoins = currentTotalCoins;
+
+            // --- LƯU TRỮ VÀ TÍNH TOÁN EXP PHI CÔNG ---
+            const oldXP = parseInt(localStorage.getItem('lego_sky_pilot_xp')) || 0;
+            const newXP = oldXP + sessionXP;
+            localStorage.setItem('lego_sky_pilot_xp', newXP.toString());
+
+            const { currentRank, nextRank } = getPilotRankInfo(newXP);
+
+            // Hiển thị giao diện Game Over
+            document.getElementById('finalScore').innerText = score;
+            document.getElementById('finalCoins').innerText = `+${coinsCollected}`;
+            
+            // Cập nhật thẻ EXP Game Over
+            const finalXPBadge = document.getElementById('finalXPBadge');
+            finalXPBadge.innerText = currentRank.name;
+            finalXPBadge.className = `${currentRank.color} font-game px-2.5 py-0.5 rounded-full text-xs text-white`;
+            
+            if (currentRank.name === 'HẠNG S') {
+                finalXPBadge.classList.add('text-black');
+                finalXPBadge.classList.remove('text-white');
+            }
+
+            document.getElementById('finalXPEarned').innerText = `+${sessionXP} EXP (Bắn hạ ${sessionXP} địch)`;
+            
+            const finalXPProgressText = document.getElementById('finalXPProgressText');
+            const finalXPProgress = document.getElementById('finalXPProgress');
+
+            if (nextRank) {
+                const totalNeeded = nextRank.minXP - currentRank.minXP;
+                const earnedInCurrentBracket = newXP - currentRank.minXP;
+                const percentage = Math.min(100, (earnedInCurrentBracket / totalNeeded) * 100);
+                
+                finalXPProgressText.innerText = `Tiến độ: ${newXP}/${nextRank.minXP} EXP (Cần ${nextRank.minXP - newXP} EXP nữa để lên ${nextRank.name})`;
+                finalXPProgress.style.width = `${percentage}%`;
+            } else {
+                finalXPProgressText.innerText = `Cấp độ phi công tối đa 🏆`;
+                finalXPProgress.style.width = `100%`;
+            }
+
+            if (isNewHigh) {
+                document.getElementById('newHighScoreBadge').classList.remove('hidden');
+            } else {
+                document.getElementById('newHighScoreBadge').classList.add('hidden');
+            }
+
+            // Đồng bộ dữ liệu bảng kỷ lục trang chủ
+            document.getElementById('bestScore').innerText = `${localHighScore} ĐIỂM`;
+            document.getElementById('totalCoins').innerText = `${localTotalCoins} VIÊN`;
+            updateMainMenuRankUI();
+
+            setTimeout(() => {
+                document.getElementById('gameOverMenu').classList.remove('hidden');
+                document.getElementById('mobileControls').classList.add('hidden');
+                document.getElementById('hud').classList.add('hidden');
+            }, 1000);
+        }
+
+        // --- BỘ LẮNG NGHE SỰ KIỆN (EVENT LISTENERS) ---
+
+        // Phím máy tính (Ngăn cuộn trang web bối rối)
+        window.addEventListener('keydown', e => {
+            keys[e.code] = true;
+            if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+                e.preventDefault();
+            }
+        });
+
+        window.addEventListener('keyup', e => {
+            keys[e.code] = false;
+        });
+
+        // Thiết bị di động 4 hướng + bắn súng
+        const btnUp = document.getElementById('btnTouchUp');
+        const btnDown = document.getElementById('btnTouchDown');
+        const btnLeft = document.getElementById('btnTouchLeft');
+        const btnRight = document.getElementById('btnTouchRight');
+        const btnShoot = document.getElementById('btnTouchShoot');
+
+        btnUp.addEventListener('touchstart', e => { e.preventDefault(); keys['ArrowUp'] = true; });
+        btnUp.addEventListener('touchend', () => { keys['ArrowUp'] = false; });
+        btnDown.addEventListener('touchstart', e => { e.preventDefault(); keys['ArrowDown'] = true; });
+        btnDown.addEventListener('touchend', () => { keys['ArrowDown'] = false; });
+        
+        btnLeft.addEventListener('touchstart', e => { e.preventDefault(); keys['ArrowLeft'] = true; });
+        btnLeft.addEventListener('touchend', () => { keys['ArrowLeft'] = false; });
+        btnRight.addEventListener('touchstart', e => { e.preventDefault(); keys['ArrowRight'] = true; });
+        btnRight.addEventListener('touchend', () => { keys['ArrowRight'] = false; });
+
+        // Touch bắn súng cảm ứng
+        btnShoot.addEventListener('touchstart', e => { 
+            e.preventDefault(); 
+            firePlayerMissile(); 
+        });
+
+        // Tương tác nút bấm chọn độ khó tại Menu
+        document.getElementById('btnPlayEasy').addEventListener('click', () => {
+            audio.playSelect();
+            startGame('EASY');
+        });
+
+        document.getElementById('btnPlayHard').addEventListener('click', () => {
+            audio.playSelect();
+            startGame('HARD');
+        });
+
+        document.getElementById('btnRestart').addEventListener('click', () => {
+            audio.playSelect();
+            startGame(difficulty); 
+        });
+
+        // Tạm dừng trò chơi
+        document.getElementById('btnPause').addEventListener('click', () => {
+            audio.playSelect();
+            if (state === 'PLAYING') {
+                state = 'PAUSED';
+                audio.stopEngine();
+                document.getElementById('pauseMenu').classList.remove('hidden');
+            }
+        });
+
+        document.getElementById('btnResume').addEventListener('click', () => {
+            audio.playSelect();
+            if (state === 'PAUSED') {
+                state = 'PLAYING';
+                audio.startEngine();
+                document.getElementById('pauseMenu').classList.add('hidden');
+                lastTime = 0;
+                requestAnimationFrame(gameLoop);
+            }
+        });
+
+        document.getElementById('btnQuit').addEventListener('click', () => {
+            audio.playSelect();
+            state = 'MENU';
+            document.getElementById('pauseMenu').classList.add('hidden');
+            document.getElementById('hud').classList.add('hidden');
+            document.getElementById('mobileControls').classList.add('hidden');
+            document.getElementById('mainMenu').classList.remove('hidden');
+            draw(); 
+        });
+
+        document.getElementById('btnHome').addEventListener('click', () => {
+            audio.playSelect();
+            state = 'MENU';
+            document.getElementById('gameOverMenu').classList.add('hidden');
+            document.getElementById('mainMenu').classList.remove('hidden');
+            draw();
+        });
+
+        // Bật tắt âm thanh dễ dàng
+        const soundBtn = document.getElementById('btnSoundToggle');
+        soundBtn.addEventListener('click', () => {
+            audio.enabled = !audio.enabled;
+            if (audio.enabled) {
+                soundBtn.innerText = '🔊 BẬT';
+                soundBtn.classList.replace('bg-slate-300', 'bg-white');
+                audio.init();
+                if (state === 'PLAYING') audio.startEngine();
+            } else {
+                soundBtn.innerText = '🔇 TẮT';
+                soundBtn.classList.replace('bg-white', 'bg-slate-300');
+                audio.stopEngine();
+            }
+        });
+
+        // Khởi tạo đồ họa
+        initClouds();
+        setTimeout(() => { draw(); }, 100);
+
+    </script>
+</body>
+</html>
